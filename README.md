@@ -58,8 +58,7 @@ Claude Code에서 아래 두 줄을 입력하세요:
 
 커맨드: `/vibe-coder-kit:vibe-start` — 현재 상태를 보고 다음 할 일을 안내하는 길잡이.
 
-자세한 안내서는 [`plugins/vibe-coder-kit/guide.html`](plugins/vibe-coder-kit/guide.html)
-(브라우저로 열면 보기 좋아요).
+📖 **온라인 가이드(브라우저에서 바로 열림)**: https://yongkyu4803.github.io/vibe-coder-kit/
 
 ---
 
