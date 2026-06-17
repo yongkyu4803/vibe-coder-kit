@@ -1,0 +1,13 @@
+{
+  "name": "vibe-coder-kit",
+  "version": "1.14.0",
+  "description": "초보 바이브코더를 위한 풀스택 개발환경 세팅 키트. Next.js부터 배포, 결제, AI 챗봇까지 한 번에.",
+  "author": {
+    "name": "ykpark",
+    "email": "parkyongkyu0@gmail.com"
+  },
+  "keywords": ["nextjs", "vibe-coding", "fullstack", "beginner", "scaffold", "shadcn", "supabase", "vercel"],
+  "license": "MIT",
+  "skills": "./skills/",
+  "commands": "./commands/"
+}
