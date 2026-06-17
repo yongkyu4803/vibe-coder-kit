@@ -228,12 +228,49 @@
 
   <section>
     <h2><span class="num">1</span> 설치</h2>
-    <p class="lead">Claude Code에서 아래를 입력하세요.</p>
-    <pre><span class="c"># 플러그인 설치</span>
-/plugin install vibe-coder-kit@local
+    <p class="lead">세 가지 방법이 있어요. <b>방법 A(마켓플레이스)</b>가 가장 쉽습니다.</p>
 
-<span class="c"># 설치 후, 여기서 시작!</span>
+    <div class="group-label">방법 A — 마켓플레이스 (추천 · 가장 쉬움)</div>
+    <p class="lead">Claude Code 안에서 아래 두 줄을 입력하세요. 그게 끝이에요.</p>
+    <pre><span class="c"># 1) 마켓플레이스 등록</span>
+/plugin marketplace add yongkyu4803/vibe-coder-kit
+
+<span class="c"># 2) 플러그인 설치</span>
+/plugin install vibe-coder-kit@vibe-coder-kit
+
+<span class="c"># 3) 시작!</span>
 /vibe-coder-kit:vibe-start</pre>
+    <div class="note">
+      💡 업데이트가 올라오면 <code>/plugin marketplace update vibe-coder-kit</code> 한 줄로 최신화돼요.
+    </div>
+
+    <div class="group-label">방법 B — Git 레포를 클론해서 설치</div>
+    <p class="lead">코드를 직접 받아 두고 싶거나, 직접 고쳐 쓰고 싶을 때.</p>
+    <pre><span class="c"># 1) 터미널에서 레포 클론 (원하는 폴더에서)</span>
+git clone https://github.com/yongkyu4803/vibe-coder-kit.git
+
+<span class="c"># 2) Claude Code에서, 클론한 폴더 경로로 마켓플레이스 등록</span>
+/plugin marketplace add ./vibe-coder-kit
+
+<span class="c"># 3) 설치 → 시작</span>
+/plugin install vibe-coder-kit@vibe-coder-kit
+/vibe-coder-kit:vibe-start</pre>
+    <div class="note">
+      💡 클론한 폴더에서 <code>git pull</code> 하면 최신 코드를 받고,
+      <code>/plugin marketplace update vibe-coder-kit</code> 로 반영돼요.
+    </div>
+
+    <div class="group-label">방법 C — 수동 설치 (플러그인 시스템 없이)</div>
+    <p class="lead">스킬 파일을 개인 폴더에 직접 복사하는 방법. (플러그인 명령이 안 될 때)</p>
+    <pre><span class="c"># 클론 후, 스킬을 개인 스킬 폴더로 복사 (macOS/Linux)</span>
+git clone https://github.com/yongkyu4803/vibe-coder-kit.git
+cp -r vibe-coder-kit/plugins/vibe-coder-kit/skills/* ~/.claude/skills/
+
+<span class="c"># 그러면 "넥스트js 프로젝트 만들어줘"처럼 말로 불러 쓸 수 있어요</span></pre>
+    <div class="note">
+      ℹ️ 방법 C는 슬래시 커맨드(<code>/vibe-coder-kit:vibe-start</code>) 없이
+      스킬만 쓰는 방식이에요. 가능하면 방법 A를 권장합니다.
+    </div>
   </section>
 
   <section>
