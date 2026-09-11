@@ -1,6 +1,6 @@
 ---
 name: ai-chat-setup
-description: "Anthropic Claude API로 AI 챗봇을 Next.js 앱에 추가하는 스킬. SDK 설치 → 환경변수 → API 라우트 → 채팅 UI 컴포넌트까지 자동 생성. Use when user wants to add AI chat, chatbot, or Claude/OpenAI integration to their app."
+description: "Anthropic Claude API로 AI 챗봇을 Next.js 앱에 추가하는 스킬. SDK 설치 → API 키 자리 만들기 → API 라우트 → 채팅 UI 컴포넌트까지 자동 생성. Use when user wants to add an AI chat, chatbot, or Claude integration to their app."
 skill_id: VCK-08
 skill_name: ai-chat-setup
 aliases:
@@ -11,7 +11,7 @@ aliases:
   - ai
 category: development
 priority: medium
-version: 1.4.0
+version: 1.5.0
 tags:
   - anthropic
   - claude
@@ -19,49 +19,55 @@ tags:
   - chatbot
   - beginner
 created_at: "2026-06-15"
-updated_at: "2026-06-15"
+updated_at: "2026-09-12"
 author: ykpark
 ---
 
 # AI 챗봇 세팅 스킬 (Claude API)
 
-Anthropic의 Claude API를 사용해 앱에 AI 챗봇을 추가합니다.
-API 라우트와 채팅 UI 컴포넌트를 자동으로 만들어 드립니다.
+Anthropic의 Claude API로 앱에 AI 챗봇을 추가한다. 서버 쪽 API 라우트(`/api/chat`)와 채팅 UI 컴포넌트를 만든다.
+
+## 진행 방식
+
+사용자는 코딩이 처음인 초보자다. 전문 용어는 풀어서 설명하고, 메시지는 짧고 분명하게 쓴다.
+단계를 시작할 때 무엇을 하는지 한 문장으로 말하고, 끝나면 결과를 ✅/❌ 한 줄로 알려 준다.
+이 스킬은 SDK 설치, API 키 자리, `/api/chat` 라우트, 채팅 컴포넌트까지만 한다. 페이지 디자인 같은 다른 작업은 한 문장으로 제안만 한다.
+막히면 원인을 쉬운 말로 설명하고, 사용자가 할 다음 행동 하나를 알려 준다.
+
+API 키는 비밀번호와 같다. 채팅창에 붙여 넣게 하지 말고 사용자가 `.env.local` 파일에 직접 넣게 한다. 대화 기록에 키가 남지 않게 하기 위해서다.
 
 ---
 
 ## 시작 전 — API 키 준비
 
-> vibe-start에서 계정을 기록해 뒀으면 먼저 확인한다 (없으면 아래 안내 그대로):
-> ```bash
-> node -e "const fs=require('fs');let a={};try{a=JSON.parse(fs.readFileSync('vibe-coder-kit.json','utf8')).accounts||{}}catch{};console.log(a.anthropic===true?'HAVE':'UNKNOWN')"
-> ```
-> - `HAVE` → "✅ Anthropic 계정 확인됨. 콘솔에서 API 키만 발급받아 주세요."
-> - `UNKNOWN` → 아래 가입 안내 그대로 (구글 로그인으로 간편 가입)
+vibe-start에서 계정을 기록해 뒀으면 먼저 확인한다:
+```bash
+node -e "const fs=require('fs');let a={};try{a=JSON.parse(fs.readFileSync('vibe-coder-kit.json','utf8')).accounts||{}}catch{};console.log(a.anthropic===true?'HAVE':'UNKNOWN')"
+```
+- `HAVE` → "✅ Anthropic 계정 확인됨. 콘솔에서 API 키만 발급받아 주세요."
+- `UNKNOWN` → 아래 가입 안내 (구글 로그인으로 간편 가입)
 
 ```
-1. https://console.anthropic.com 접속 후 회원가입
-2. API Keys 메뉴 → "Create Key" 클릭
-3. 키 이름 입력 후 생성
-4. 표시된 API 키 복사 (sk-ant-...)
-   ⚠️ 이 창을 닫으면 다시 볼 수 없으니 반드시 복사해두세요!
+1. https://platform.claude.com 접속 후 가입 (구글 로그인 가능)
+2. 왼쪽 메뉴 API Keys → "Create Key" 클릭
+3. 키 이름을 입력하고 생성
+4. 표시된 API 키(sk-ant-...)를 복사해 두세요
+   (창을 닫으면 다시 볼 수 없어요)
 ```
 
-> 💰 **비용 안내**: Claude API는 사용량에 따라 비용이 발생합니다.
-> 처음에는 무료 크레딧이 제공되지만, 다 쓰면 결제가 필요합니다.
-> 테스트 중에는 `max_tokens`를 작게 유지해서 비용을 아낄 수 있습니다.
-> 현재 가격: https://www.anthropic.com/pricing
+비용도 함께 알려 준다: Claude API는 쓴 만큼 비용이 나오고, 콘솔의 Billing에서 크레딧을 충전해 두어야 동작한다.
+이 스킬의 코드는 가벼운 설정(`effort: 'low'`)으로 짧고 빠르게 답해서 비용을 아낀다. 가격: https://claude.com/pricing
 
 ---
 
-## 시작 메시지
+## 시작 메시지 (예시)
 
 ```
 🤖 AI 챗봇 세팅을 시작합니다.
 
 진행 순서:
   [1/4] @anthropic-ai/sdk 패키지 설치
-  [2/4] 환경변수(.env.local) 설정
+  [2/4] API 키 자리 만들기 (.env.local)
   [3/4] AI API 라우트 생성
   [4/4] 채팅 UI 컴포넌트 생성
 ```
@@ -81,17 +87,16 @@ console.log(pkg.dependencies?.next?'OK_NEXTJS':'NO_NEXTJS');
 "
 ```
 
-- `NO_PROJECT` 또는 `NO_NEXTJS` → 친절하게 안내:
+- `NO_PROJECT` 또는 `NO_NEXTJS` → 아래처럼 안내하고 "지금 /nextjs-init을 실행할까요?"를 묻는다 (AskUserQuestion).
   ```
   아직 Next.js 프로젝트가 없네요! 😊
   AI 챗봇을 추가하려면 먼저 앱이 있어야 해요.
 
   👉 /nextjs-init 을 먼저 실행한 다음, 이 스킬을 다시 실행해 주세요.
   ```
-  그리고 "지금 /nextjs-init을 실행할까요?"를 물어본다 (AskUserQuestion).
 - `OK_NEXTJS` → 계속 진행
 
-### 0-B. 패키지 매니저 자동 감지 (다시 묻지 않음)
+### 0-B. 패키지 매니저 자동 감지
 
 ```bash
 node -e "
@@ -120,7 +125,7 @@ pnpm add @anthropic-ai/sdk
 bun add @anthropic-ai/sdk
 ```
 
-### 하네스 검증
+설치된 버전 확인:
 
 ```bash
 node -e "
@@ -132,93 +137,88 @@ console.log(v?'✅ PASS: @anthropic-ai/sdk '+v+' 설치 확인':'❌ FAIL: 패�
 
 ---
 
-## [2/4] 환경변수 설정
+## [2/4] API 키 자리 만들기
 
-AskUserQuestion으로 API 키 입력받기.
-
-`.env.local`에 추가:
+`.env.local`에 키 줄이 없으면 빈 자리를 추가한다:
 
 ```bash
 node -e "
 const fs=require('fs');
-const key='[입력받은_api_key]';
 const existing=fs.existsSync('.env.local')?fs.readFileSync('.env.local','utf8'):'';
-if(!existing.includes('ANTHROPIC_API_KEY')){
-  fs.appendFileSync('.env.local','\n# Anthropic Claude AI\nANTHROPIC_API_KEY='+key+'\n');
+if(!/^ANTHROPIC_API_KEY=/m.test(existing)){
+  fs.appendFileSync('.env.local','\n# Anthropic Claude AI\nANTHROPIC_API_KEY=여기에_anthropic_api_key_입력\n');
   console.log('ADDED');
 } else { console.log('ALREADY_EXISTS'); }
 "
 ```
 
-### 하네스 검증
+사용자에게 `.env.local` 파일을 열어 `여기에_anthropic_api_key_입력` 자리에 복사한 키를 붙여 넣고 저장해 달라고 한다.
+끝났다고 하면 키 값은 출력하지 않고 형식만 확인한다:
 
 ```bash
 node -e "
 const env=require('fs').readFileSync('.env.local','utf8');
-console.log(env.includes('ANTHROPIC_API_KEY=')?'✅ PASS: API 키 설정 완료':'❌ FAIL: API 키 없음');
+const m=env.match(/^ANTHROPIC_API_KEY=(.*)$/m);
+console.log(!m?'MISSING':/^sk-ant-/.test(m[1].trim())?'OK':'PLACEHOLDER');
 "
 ```
+- `OK` → 다음 단계
+- `PLACEHOLDER` / `MISSING` → 아직 키가 안 들어갔다고 알려 준다. 키가 없어도 코드는 만들 수 있으니, 사용자가 원하면 계속 진행하고 키는 나중에 넣게 한다.
 
 ---
 
 ## [3/4] AI API 라우트 생성
 
-`src/app/api/chat/route.ts` 생성:
+디렉토리를 만든 뒤 `route.ts`를 **Write 도구**로 만든다 (src가 있으면 `src/app/api/chat/route.ts`, 없으면 `app/api/chat/route.ts`):
 
 ```bash
-node -e "
-const fs=require('fs');
-const dir=fs.existsSync('src')&&fs.existsSync('src/app')?'src/app':'app';
-fs.mkdirSync(dir+'/api/chat',{recursive:true});
-const content=[
-  \"import Anthropic from '@anthropic-ai/sdk'\",
-  \"import { NextRequest, NextResponse } from 'next/server'\",
-  '',
-  'const client = new Anthropic()',
-  '',
-  'export async function POST(request: NextRequest) {',
-  '  try {',
-  '    const { messages } = await request.json()',
-  '',
-  '    const response = await client.messages.create({',
-  \"      model: 'claude-sonnet-4-6',\",
-  '      max_tokens: 1024,',
-  '      messages,',
-  '    })',
-  '',
-  '    const content = response.content[0]',
-  \"    if (content.type !== 'text') {\",
-  \"      return NextResponse.json({ error: 'Unexpected response type' }, { status: 500 })\",
-  '    }',
-  '',
-  '    return NextResponse.json({ message: content.text })',
-  '  } catch (error) {',
-  '    console.error(error)',
-  \"    return NextResponse.json({ error: 'AI 응답 생성 실패' }, { status: 500 })\",
-  '  }',
-  '}',
-  '',
-].join('\n');
-fs.writeFileSync(dir+'/api/chat/route.ts', content);
-console.log('DONE:'+dir+'/api/chat/route.ts');
-"
+node -e "const fs=require('fs'); const base=fs.existsSync('src/app')?'src/app':'app'; fs.mkdirSync(base+'/api/chat',{recursive:true}); console.log('DIR:'+base+'/api/chat')"
 ```
 
-### 하네스 검증
+```typescript
+import Anthropic from '@anthropic-ai/sdk'
+import { NextRequest, NextResponse } from 'next/server'
 
-```bash
-node -e "
-const fs=require('fs');
-const p=fs.existsSync('src/app/api/chat/route.ts')?'src/app/api/chat/route.ts':fs.existsSync('app/api/chat/route.ts')?'app/api/chat/route.ts':null;
-console.log(p?'✅ PASS: AI API 라우트 생성 완료':'❌ FAIL: 라우트 파일 없음');
-"
+const client = new Anthropic()
+
+export async function POST(request: NextRequest) {
+  try {
+    const { messages } = await request.json()
+
+    const response = await client.messages.create({
+      model: 'claude-sonnet-5',
+      max_tokens: 16000,
+      output_config: { effort: 'low' },
+      system: '당신은 친절한 한국어 도우미입니다. 짧고 분명하게 답하세요.',
+      messages,
+    })
+
+    // 응답 앞부분에 생각(thinking) 블록이 올 수 있어서, 글(text) 블록을 찾아서 쓴다
+    const text = response.content.find(
+      (block): block is Anthropic.TextBlock => block.type === 'text'
+    )
+    if (!text) {
+      return NextResponse.json({ error: 'AI가 답변을 만들지 못했어요' }, { status: 502 })
+    }
+
+    return NextResponse.json({ message: text.text })
+  } catch (error) {
+    console.error(error)
+    return NextResponse.json({ error: 'AI 응답 생성 실패' }, { status: 500 })
+  }
+}
 ```
+
+사용자에게는 세 가지만 짧게 설명한다:
+- `model: 'claude-sonnet-5'` — 빠르고 가격이 합리적인 최신 Claude 모델
+- `effort: 'low'` — AI가 고민하는 깊이. 채팅은 낮게 두면 빠르고 저렴하다
+- `system` — AI의 성격과 말투. 이 문장을 바꾸면 챗봇 성격이 바뀐다
 
 ---
 
 ## [4/4] 채팅 UI 컴포넌트 생성
 
-먼저 컴포넌트 디렉토리를 생성한다:
+먼저 컴포넌트 디렉토리를 만든다:
 
 ```bash
 node -e "
@@ -229,7 +229,7 @@ console.log('DIR:'+dir);
 "
 ```
 
-그 다음 Write 도구로 아래 내용을 `src/components/Chat.tsx` (또는 `components/Chat.tsx`)에 저장한다:
+그다음 **Write 도구**로 아래 내용을 `src/components/Chat.tsx` (또는 `components/Chat.tsx`)에 저장한다:
 
 ```typescript
 'use client'
@@ -266,7 +266,7 @@ export default function Chat() {
       if (!res.ok) throw new Error(await res.text())
       const data = await res.json()
       setMessages([...newMessages, { role: 'assistant', content: data.message }])
-    } catch (e) {
+    } catch {
       setError('메시지 전송 실패. 다시 시도해 주세요.')
       setMessages(messages)
     } finally {
@@ -302,7 +302,10 @@ export default function Chat() {
         <input
           value={input}
           onChange={e => setInput(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && sendMessage()}
+          onKeyDown={e => {
+            // 한글 입력 중(조합 중)에 Enter를 누르면 두 번 전송되는 문제를 막는다
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) sendMessage()
+          }}
           placeholder="메시지를 입력하세요..."
           className="flex-1 border rounded px-3 py-2 text-sm"
         />
@@ -319,30 +322,21 @@ export default function Chat() {
 }
 ```
 
-### 하네스 검증
-
-```bash
-node -e "
-const fs=require('fs');
-const p=fs.existsSync('src/components/Chat.tsx')?'src/components/Chat.tsx':fs.existsSync('components/Chat.tsx')?'components/Chat.tsx':null;
-console.log(p?'✅ PASS: 채팅 UI 컴포넌트 생성 완료':'❌ FAIL: 컴포넌트 파일 없음');
-"
-```
-
 ---
 
-## 완료 메시지
+## 완료 메시지 (예시)
 
 ```
 🤖 AI 챗봇 세팅 완료!
 
 ✅ [1/4] @anthropic-ai/sdk 설치
-✅ [2/4] API 키 설정 (.env.local)
+✅ [2/4] API 키 자리 (.env.local)
 ✅ [3/4] AI API 라우트: /api/chat
 ✅ [4/4] 채팅 UI: src/components/Chat.tsx
 
-⚠️  개발 서버가 켜져 있었다면 반드시 재시작하세요!
-   (Ctrl+C로 끄고 다시 npm run dev — 새 환경변수는 재시작해야 적용됨)
+📝 .env.local에 API 키를 아직 안 넣었다면 지금 넣어 주세요.
+⚠️  개발 서버가 켜져 있었다면 재시작하세요
+   (Ctrl+C로 끄고 다시 npm run dev — 새 환경변수는 재시작해야 적용돼요)
 
 💡 사용 방법 (src/app/page.tsx에 추가):
 import Chat from '@/components/Chat'
@@ -356,13 +350,22 @@ export default function Home() {
   )
 }
 
-💡 AI 성격 바꾸기 (src/app/api/chat/route.ts에서):
-client.messages.create({
-  model: 'claude-sonnet-4-6',
-  max_tokens: 1024,
-  system: '당신은 친절한 한국어 상담사입니다.',  // 이 줄 추가
-  messages,
-})
+💡 AI 성격 바꾸기: src/app/api/chat/route.ts의 system 문장을 원하는 말투로 바꾸세요.
+   예: system: '당신은 고양이처럼 말하는 요리 선생님입니다.'
 
-📚 Claude 모델 목록: https://docs.anthropic.com/en/docs/about-claude/models
+🚀 배포한 앱에서도 쓰려면 Vercel → Settings → Environment Variables에
+   ANTHROPIC_API_KEY를 등록하고 Redeploy 하세요.
+
+📚 Claude 모델 목록: https://platform.claude.com/docs/en/models/overview
 ```
+
+---
+
+## 오류 처리
+
+| 상황 | 해결 |
+|------|------|
+| 채팅에 "메시지 전송 실패" | 개발 서버 터미널의 오류 메시지를 복사해서 물어보기. 가장 흔한 원인은 API 키 |
+| 터미널에 `authentication_error` (401) | `.env.local`의 `ANTHROPIC_API_KEY` 확인 후 개발 서버 재시작 |
+| `credit balance is too low` | 콘솔(platform.claude.com)의 Billing에서 크레딧 충전 |
+| 배포된 앱에서만 안 됨 | Vercel에 `ANTHROPIC_API_KEY` 등록 후 Redeploy |
