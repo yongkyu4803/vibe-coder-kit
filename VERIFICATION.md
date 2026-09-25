@@ -1,9 +1,40 @@
-# 검증 기록 — vibe-coder-kit v1.15.0
+# 검증 기록 — vibe-coder-kit v2.0.0
+
+- 날짜: 2026-09-25
+- 수행: Claude Code (Claude Opus 5.5)
+- 환경: macOS, Node.js 26.7.0, npm, next 16.3.6
+- 목표: 오버엔지니어링 없이 덜어내기 + 리뷰에서 찾은 버그 수정 (새 기능 추가 없음)
+
+## 1. 검증 방법
+
+v1.15.0과 같은 방식이다. SKILL.md의 코드 블록을 그대로 추출해 새 폴더에서 실행했다 (`CLAUDE.md`("# my notes")·`.claude/`·사용자 git 커밋이 있는 폴더).
+
+| ID | 검증 | 결과 |
+|---|---|---|
+| V1 | `claude plugin validate .` / `claude plugin validate ./plugins/vibe-coder-kit --strict` | ✅ 둘 다 통과 (marketplace.json에서 버전을 빼도 통과) |
+| V2 | nextjs-init 전체 흐름 (npm 고정) — 위치 확인 → 임시 폴더 생성 → 병합 → 설치 → shadcn → 빌드 | ✅ 기존 `CLAUDE.md` 보존 + `@AGENTS.md` 추가 · git 기록은 사용자 커밋만 · 컴포넌트 9개 · 빌드 통과 |
+| V3 | auth-setup `[0/4]` 준비 확인 | ✅ supabase-init 전 `NEED_SUPABASE_INIT`/`MISSING`, 후 `READY`/`PLACEHOLDER` |
+| V4 | supabase-init(`@supabase/ssr` 클라이언트) → auth-setup → ai-chat-setup을 한 프로젝트에 적용, 자리 표시자 키 상태로 빌드 | ✅ 빌드 통과 · `ƒ Proxy (Middleware)` 인식 · 서버 클라이언트를 쓰는 테스트 페이지 포함 |
+| V5 | 자리 표시자 키 상태로 `next start` 후 요청 | 수정 전 ❌ `/`·`/login` 모두 500 (`Invalid supabaseUrl`, 프록시가 모든 요청에서 실패). 수정 후 ✅ 200 |
+| V6 | `/api/chat` 입력 검증 | ✅ 빈 요청·assistant로 시작하는 요청 → 400 · 정상 요청 → 검증 통과 후 API 호출 단계까지 진행 (키 없음 → 500) |
+| V7 | git-flow `.gitignore` 보강 스크립트 | ✅ 없는 규칙만 추가(`!.env.example`, `vibe-coder-kit.json`) · 두 번째 실행 `ALREADY_OK` · `.env.local` 무시 · `.env.example` 추적 |
+| V8 | deploy-vercel 환경변수 검사 (Supabase 진짜 값 + Anthropic 자리 표시자) | ✅ `REAL: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY` / `PLACEHOLDER: ANTHROPIC_API_KEY` (수정 전에는 전체가 `ONLY_PLACEHOLDER`) |
+| V9 | vibe-start 상태 감지 | ✅ supabase-init과 auth-setup이 모두 `@supabase/ssr`을 설치해도 `auth`는 로그인 파일 기준으로 판단 |
+
+## 2. 확인하지 못한 것
+
+- `gh repo create --source=. --push`: 실제 GitHub 계정이 필요해서 실행하지 않았다 (공식 CLI 문서 기준 옵션).
+- Claude API 실제 호출, Supabase 실제 로그인, Vercel 실제 배포: 계정·키가 필요해서 빌드와 요청 처리까지만 확인했다.
+- Windows·Linux: macOS에서만 실행했다. npm 고정으로 확인해야 할 경로는 v1.15.0보다 줄었다.
+
+---
+
+# (이전) 검증 기록 — vibe-coder-kit v1.15.0
 
 - 날짜: 2026-09-12
 - 수행: Claude Code (Claude Opus 5)
 - 환경: macOS (Darwin 24.6), Node.js 26.7.0, npm, Claude Code 2.1.268
-- 대상: `plugins/vibe-coder-kit` (커맨드 1개, 스킬 7개), README 2개, 가이드 페이지(`index.html` = `guide.html`)
+- 대상: `plugins/vibe-coder-kit` (커맨드 1개, 스킬 7개), README 2개, 가이드 페이지(`index.html` = `guide.html`, v2.0.0에서 사본 삭제)
 
 ## 1. 계획
 

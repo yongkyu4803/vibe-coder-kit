@@ -1,6 +1,6 @@
 {
   "name": "vibe-coder-kit",
-  "version": "1.15.0",
+  "version": "2.0.0",
   "description": "초보 바이브코더를 위한 풀스택 개발환경 세팅 키트. Next.js부터 배포·DB·로그인·AI 챗봇까지 한 번에.",
   "author": {
     "name": "ykpark",

@@ -1,25 +1,6 @@
 ---
 name: deploy-vercel
 description: "Next.js 앱을 Vercel에 배포해서 공유 가능한 URL을 얻는 스킬. 대시보드 GitHub Import(추천) 또는 Vercel CLI 두 방법 안내. Use when user wants to deploy their app or get a shareable URL."
-skill_id: VCK-04
-skill_name: deploy-vercel
-aliases:
-  - vercel
-  - deploy
-  - 배포
-  - 버셀
-category: development
-priority: high
-version: 2.2.0
-tags:
-  - vercel
-  - deploy
-  - hosting
-  - url
-  - beginner
-created_at: "2026-06-15"
-updated_at: "2026-09-12"
-author: ykpark
 ---
 
 # Vercel 배포 스킬
@@ -83,6 +64,8 @@ git remote get-url origin 2>/dev/null || echo "NO_REMOTE"
 ```bash
 npm run build
 ```
+`pnpm-lock.yaml`이나 `bun.lock`이 있으면 `pnpm build` / `bun run build`로 빌드한다 (예전 버전 키트로 만든 프로젝트).
+
 - 성공 → ✅ "빌드 통과 — 배포해도 안전해요"
 - 실패 → 오류(타입 오류, 환경변수 누락 등)를 먼저 고친다. 빌드가 통과하기 전에는 배포로 넘어가지 않는다.
 
@@ -90,12 +73,7 @@ npm run build
 
 ## [1/3] 배포 방법 선택
 
-vibe-start에서 계정을 기록해 뒀으면 먼저 확인한다:
-```bash
-node -e "const fs=require('fs');let a={};try{a=JSON.parse(fs.readFileSync('vibe-coder-kit.json','utf8')).accounts||{}}catch{};console.log(a.vercel===true?'HAVE':'UNKNOWN')"
-```
-- `HAVE` → "✅ Vercel 계정 확인됨. 바로 배포로 갈게요."
-- `UNKNOWN` → 방법 A에서 "Continue with GitHub"로 가입하면 된다고 안내한다 (GitHub 계정만 있으면 별도 가입 불필요).
+Vercel 계정이 없어도 괜찮다. 방법 A에서 "Continue with GitHub"로 로그인하면 따로 가입할 필요가 없다고 안내한다.
 
 AskUserQuestion으로 선택:
 
@@ -108,7 +86,9 @@ AskUserQuestion으로 선택:
 
 ---
 
-## 방법 A — Vercel 대시보드에서 GitHub Import (추천) 🖱️
+## [2/3] 배포
+
+### 방법 A — Vercel 대시보드에서 GitHub Import (추천) 🖱️
 
 코드가 GitHub에 올라가 있어야 한다 (`/git-flow` 완료, [0/3]에서 `origin` 확인). 터미널 인증 없이 클릭만으로 배포된다.
 웹 클릭 작업은 에이전트가 대신할 수 없으므로 사용자에게 단계별로 안내한다:
@@ -135,20 +115,20 @@ AskUserQuestion으로 선택:
 
 ---
 
-## 방법 B — Vercel CLI ⌨️
+### 방법 B — Vercel CLI ⌨️
 
 로그인과 배포는 방향키 메뉴와 브라우저 인증이 필요해서 에이전트가 실행하면 멈춘다.
 Claude 프롬프트의 `!` 접두사로 `vercel login`을 실행해도 메뉴와 브라우저 인증이 맞물리지 않아 자주 실패한다.
 그래서 사용자에게 별도의 터미널 창(맥 터미널 / VS Code 터미널)을 열어 직접 실행하게 한다.
 
-### B-1. Vercel CLI 설치 확인 (에이전트 실행)
+#### B-1. Vercel CLI 설치 확인 (에이전트 실행)
 
 ```bash
 vercel --version
 ```
 - 실패 → `npm install -g vercel` 설치 후 다시 확인
 
-### B-2. 로그인 — 사용자가 별도 터미널에서 직접
+#### B-2. 로그인 — 사용자가 별도 터미널에서 직접
 
 ```
 🧑‍💻 새 터미널 창을 열고 (Claude의 ! 접두사 말고) 프로젝트 폴더에서 실행:
@@ -166,7 +146,7 @@ vercel whoami
 ```
 - 사용자명 출력 → ✅ 로그인 완료. 안 되면 별도 터미널에서 `vercel login`을 다시 하도록 안내한다.
 
-### B-3. 배포 — 사용자가 별도 터미널에서 직접
+#### B-3. 배포 — 사용자가 별도 터미널에서 직접
 
 ```
 🧑‍💻 같은 터미널에서 실행:  vercel --prod
@@ -202,13 +182,13 @@ https.get(url,res=>{
 ```
 
 정상 응답이면 배포 URL을 `vibe-coder-kit.json`에 기록한다. `/vibe-start`가 이 기록으로 배포 완료를 알아본다
-(대시보드 배포는 프로젝트 폴더에 `.vercel` 폴더를 만들지 않기 때문이다):
+(대시보드 배포는 프로젝트 폴더에 `.vercel` 폴더를 만들지 않기 때문이다). 이 파일은 `/git-flow`가 git 무시 목록에 넣어 둔다:
 
 ```bash
 node -e "
 const fs=require('fs');
 const f='vibe-coder-kit.json';
-let d={version:1,accounts:{}};
+let d={version:1};
 try{ d=JSON.parse(fs.readFileSync(f,'utf8')); }catch{}
 d.deployUrl='[배포된_URL]'; d.updatedAt=new Date().toISOString();
 fs.writeFileSync(f, JSON.stringify(d,null,2)+'\n');
@@ -216,23 +196,32 @@ console.log('SAVED: '+d.deployUrl);
 "
 ```
 
-### 3-B. 환경변수 등록 (진짜 API 키가 있을 때만)
+### 3-B. 환경변수 등록 (진짜 값이 들어 있는 키만)
+
+키마다 따로 확인한다. 한 키라도 진짜 값이면 그 키는 Vercel에 등록해야 배포된 앱에서 동작하기 때문이다.
+키 이름만 출력하고 값은 출력하지 않는다:
 
 ```bash
 node -e "
 const fs=require('fs');
 if(!fs.existsSync('.env.local')){console.log('NO_ENV');process.exit(0)}
-const c=fs.readFileSync('.env.local','utf8');
-const hasReal=!/여기에_.*_입력|your-value-here/.test(c) && /=\S/.test(c.replace(/^#.*$/gm,''));
-console.log(hasReal?'HAS_REAL_KEYS':'ONLY_PLACEHOLDER');
+const real=[],placeholder=[];
+for(const line of fs.readFileSync('.env.local','utf8').split(/\r?\n/)){
+  const m=line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/); if(!m) continue;
+  const v=m[2].trim();
+  (v && !/여기에_.*_입력|your-value-here/.test(v) ? real : placeholder).push(m[1]);
+}
+console.log('REAL: '+(real.join(', ')||'없음'));
+console.log('PLACEHOLDER: '+(placeholder.join(', ')||'없음'));
 "
 ```
-- `ONLY_PLACEHOLDER` → "아직 진짜 키가 없어서 지금 등록할 건 없어요. 나중에 키를 넣으면 아래 방법으로 등록하세요."만 안내
-- `HAS_REAL_KEYS` → 등록 방법 안내:
+
+- `REAL`이 `없음` → "아직 진짜 키가 없어서 지금 등록할 건 없어요. 나중에 키를 넣으면 아래 방법으로 등록하세요."만 안내
+- `REAL`에 키가 있으면 → 그 키 이름들을 보여 주며 등록 방법을 안내한다. `PLACEHOLDER` 키는 값을 넣은 뒤 등록하면 된다고 덧붙인다:
 
 ```
 ⚠️ .env.local의 키는 Vercel에 자동으로 올라가지 않아요 (.gitignore가 막으니까요).
-   배포된 앱에서도 작동하게 하려면 대시보드에 등록:
+   배포된 앱에서도 작동하게 하려면 아래 키를 대시보드에 등록하세요: [REAL 키 이름들]
    1. https://vercel.com → 프로젝트 클릭
    2. Settings → Environment Variables
    3. Key/Value 입력 → Save (Production 체크)

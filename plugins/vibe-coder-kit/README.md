@@ -35,7 +35,7 @@
 | **Anthropic** | 구글 로그인 — https://platform.claude.com | AI 챗봇 (선택) |
 
 → **GitHub 하나만 만들어 두면** Vercel·Supabase는 따로 가입할 필요 없이 클릭 한 번으로 연결됩니다.
-미리 안 만들어도 괜찮아요 — `/vibe-start`가 시작할 때 물어보고, 각 단계에서 필요할 때 다시 안내합니다.
+미리 안 만들어도 괜찮아요 — 각 단계에서 필요할 때 다시 안내합니다.
 
 ---
 
@@ -44,12 +44,11 @@
 스킬은 아래처럼 **말로 요청하면** 알아서 실행돼요. 슬래시로 직접 부르려면 `/vibe-coder-kit:스킬이름`
 (예: `/vibe-coder-kit:nextjs-init`)을 입력하세요. 다른 명령과 이름이 겹치지 않으면 `/nextjs-init`도 됩니다.
 
-### 기본기 (이 4개면 진짜 앱이 완성돼요)
+### 기본기 (이 3개면 진짜 앱이 완성돼요)
 
 | 스킬 | 이렇게 말해도 돼요 | 한마디로 |
 |------|----------|----------|
 | `nextjs-init` | "Next.js 프로젝트 만들어줘" | 앱의 뼈대 만들기 (Next.js + 예쁜 UI 컴포넌트) |
-| `env-setup` | "환경변수 세팅해줘" | API 키가 새어 나가지 않게 안전장치 걸기 |
 | `git-flow` | "GitHub에 백업해줘" | 코드 백업 + GitHub에 올리기 (실수해도 되돌리기) |
 | `deploy-vercel` | "배포해줘" | 인터넷에 공개해서 **공유 URL** 받기 |
 
@@ -60,6 +59,7 @@
 | `supabase-init` | "데이터베이스 연결해줘" | 데이터 저장하는 데이터베이스 연결 |
 | `auth-setup` | "로그인 기능 넣어줘" | Supabase 로그인 (구글 OAuth + 이메일) |
 | `ai-chat-setup` | "AI 챗봇 넣어줘" | Claude AI 챗봇 넣기 |
+| `env-setup` | "환경변수 정리해줘" | `.env.local`·`.env.example` 템플릿 정리 (키가 필요한 스킬은 알아서 만들어요) |
 
 ### 길잡이 커맨드
 
@@ -74,14 +74,13 @@
 ```
 /vibe-start      ← 막히면 언제든 여기로 (현황 + 다음 단계 안내)
    │
-1. /nextjs-init   ← 앱 만들기 (폴더 생성부터 도와줌)
-2. /env-setup     ← API 키 보안
-3. /git-flow      ← 코드 백업
-4. /deploy-vercel ← 배포 (공유 URL 획득)  ← 여기까지가 "기본기" 🎉
+1. /nextjs-init   ← 앱 만들기
+2. /git-flow      ← 코드 백업
+3. /deploy-vercel ← 배포 (공유 URL 획득)  ← 여기까지가 "기본기" 🎉
    │
-5. /supabase-init ← 데이터베이스 (선택)
-6. /auth-setup    ← 로그인 (선택)
-7. /ai-chat-setup ← AI 챗봇 (선택)
+4. /supabase-init ← 데이터베이스 (선택)
+5. /auth-setup    ← 로그인 (선택)
+6. /ai-chat-setup ← AI 챗봇 (선택)
 ```
 
 ---
@@ -109,5 +108,5 @@ Claude Code에서:
 
 ## 버전
 
-v1.15.0 · 2026-09-12 — Opus 5 프롬프트 원칙 반영, Next.js 16 대응, 로그인(proxy.ts)·AI 챗봇(claude-sonnet-5) 업데이트.
-자세한 변경 사항은 [저장소 README](https://github.com/yongkyu4803/vibe-coder-kit#-v1150-주요-변경-사항-2026-09-12)를 보세요.
+v2.0.0 · 2026-09-25 — 덜어내기: npm 고정, 필수 단계 3개로, GitHub 업로드 자동화, Supabase 연결 방식 통일, 배포·AI 챗봇 버그 수정.
+자세한 변경 기록은 [저장소 README](https://github.com/yongkyu4803/vibe-coder-kit#-변경-기록)를 보세요.

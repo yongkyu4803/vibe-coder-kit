@@ -1,26 +1,6 @@
 ---
 name: ai-chat-setup
 description: "Anthropic Claude API로 AI 챗봇을 Next.js 앱에 추가하는 스킬. SDK 설치 → API 키 자리 만들기 → API 라우트 → 채팅 UI 컴포넌트까지 자동 생성. Use when user wants to add an AI chat, chatbot, or Claude integration to their app."
-skill_id: VCK-08
-skill_name: ai-chat-setup
-aliases:
-  - ai-chat
-  - chatbot
-  - 챗봇
-  - claude-chat
-  - ai
-category: development
-priority: medium
-version: 1.5.0
-tags:
-  - anthropic
-  - claude
-  - ai
-  - chatbot
-  - beginner
-created_at: "2026-06-15"
-updated_at: "2026-09-12"
-author: ykpark
 ---
 
 # AI 챗봇 세팅 스킬 (Claude API)
@@ -40,12 +20,7 @@ API 키는 비밀번호와 같다. 채팅창에 붙여 넣게 하지 말고 사�
 
 ## 시작 전 — API 키 준비
 
-vibe-start에서 계정을 기록해 뒀으면 먼저 확인한다:
-```bash
-node -e "const fs=require('fs');let a={};try{a=JSON.parse(fs.readFileSync('vibe-coder-kit.json','utf8')).accounts||{}}catch{};console.log(a.anthropic===true?'HAVE':'UNKNOWN')"
-```
-- `HAVE` → "✅ Anthropic 계정 확인됨. 콘솔에서 API 키만 발급받아 주세요."
-- `UNKNOWN` → 아래 가입 안내 (구글 로그인으로 간편 가입)
+API 키가 아직 없으면 아래처럼 발급받게 한다 (구글 로그인으로 간편 가입):
 
 ```
 1. https://platform.claude.com 접속 후 가입 (구글 로그인 가능)
@@ -57,6 +32,10 @@ node -e "const fs=require('fs');let a={};try{a=JSON.parse(fs.readFileSync('vibe-
 
 비용도 함께 알려 준다: Claude API는 쓴 만큼 비용이 나오고, 콘솔의 Billing에서 크레딧을 충전해 두어야 동작한다.
 이 스킬의 코드는 가벼운 설정(`effort: 'low'`)으로 짧고 빠르게 답해서 비용을 아낀다. 가격: https://claude.com/pricing
+
+배포하면 `/api/chat`은 누구나 호출할 수 있는 주소가 되고, 호출 비용은 사용자의 API 키로 나간다.
+그래서 라우트 코드에 요청 크기 제한을 넣어 두었고, 콘솔(Settings → Limits)에서 **월 사용 한도**를 걸어 두라고 꼭 안내한다.
+한도를 걸어 두면 누가 몰래 많이 호출해도 그 금액 이상은 나가지 않는다.
 
 ---
 
@@ -74,65 +53,19 @@ node -e "const fs=require('fs');let a={};try{a=JSON.parse(fs.readFileSync('vibe-
 
 ---
 
-## Phase 0 — 프로젝트 확인 & 준비
+## [0/4] 프로젝트 확인
 
-### 0-A. Next.js 프로젝트가 있는지 확인
-
-```bash
-node -e "
-const fs=require('fs');
-if(!fs.existsSync('package.json')){ console.log('NO_PROJECT'); process.exit(0); }
-const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
-console.log(pkg.dependencies?.next?'OK_NEXTJS':'NO_NEXTJS');
-"
-```
-
-- `NO_PROJECT` 또는 `NO_NEXTJS` → 아래처럼 안내하고 "지금 /nextjs-init을 실행할까요?"를 묻는다 (AskUserQuestion).
-  ```
-  아직 Next.js 프로젝트가 없네요! 😊
-  AI 챗봇을 추가하려면 먼저 앱이 있어야 해요.
-
-  👉 /nextjs-init 을 먼저 실행한 다음, 이 스킬을 다시 실행해 주세요.
-  ```
-- `OK_NEXTJS` → 계속 진행
-
-### 0-B. 패키지 매니저 자동 감지
-
-```bash
-node -e "
-const fs=require('fs');
-let pm='npm';
-if(fs.existsSync('pnpm-lock.yaml'))pm='pnpm';
-else if(fs.existsSync('bun.lockb')||fs.existsSync('bun.lock'))pm='bun';
-console.log('PM:'+pm);
-"
-```
+`package.json`의 dependencies에 `next`가 없으면 "AI 챗봇을 추가하려면 먼저 앱이 있어야 해요. `/nextjs-init`을 먼저 실행해 주세요"라고
+안내하고, 지금 실행할지 AskUserQuestion으로 묻는다.
 
 ---
 
 ## [1/4] 패키지 설치
 
-**npm:**
+프로젝트에 `pnpm-lock.yaml`이나 `bun.lock`(`bun.lockb`)이 있으면 예전 버전 키트로 만든 프로젝트다. lock 파일이 섞이지 않도록 그 패키지 매니저로 설치한다 (`pnpm add ...` / `bun add ...`).
+
 ```bash
 npm install @anthropic-ai/sdk
-```
-**pnpm:**
-```bash
-pnpm add @anthropic-ai/sdk
-```
-**bun:**
-```bash
-bun add @anthropic-ai/sdk
-```
-
-설치된 버전 확인:
-
-```bash
-node -e "
-const pkg=JSON.parse(require('fs').readFileSync('package.json','utf8'));
-const v=pkg.dependencies?.['@anthropic-ai/sdk'];
-console.log(v?'✅ PASS: @anthropic-ai/sdk '+v+' 설치 확인':'❌ FAIL: 패키지 없음');
-"
 ```
 
 ---
@@ -169,11 +102,7 @@ console.log(!m?'MISSING':/^sk-ant-/.test(m[1].trim())?'OK':'PLACEHOLDER');
 
 ## [3/4] AI API 라우트 생성
 
-디렉토리를 만든 뒤 `route.ts`를 **Write 도구**로 만든다 (src가 있으면 `src/app/api/chat/route.ts`, 없으면 `app/api/chat/route.ts`):
-
-```bash
-node -e "const fs=require('fs'); const base=fs.existsSync('src/app')?'src/app':'app'; fs.mkdirSync(base+'/api/chat',{recursive:true}); console.log('DIR:'+base+'/api/chat')"
-```
+`route.ts`를 **Write 도구**로 만든다 (src가 있으면 `src/app/api/chat/route.ts`, 없으면 `app/api/chat/route.ts`):
 
 ```typescript
 import Anthropic from '@anthropic-ai/sdk'
@@ -181,9 +110,26 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const client = new Anthropic()
 
+// 배포하면 누구나 이 주소를 부를 수 있어서, 한 번에 보내는 양을 제한해 API 비용을 지킨다
+const MAX_MESSAGES = 20
+const MAX_CHARS = 4000
+
 export async function POST(request: NextRequest) {
   try {
-    const { messages } = await request.json()
+    const body = await request.json()
+    const messages = (Array.isArray(body?.messages) ? body.messages : [])
+      .filter(
+        (m: { role?: unknown; content?: unknown }) =>
+          (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string'
+      )
+      .slice(-MAX_MESSAGES)
+      .map((m: { role: 'user' | 'assistant'; content: string }) => ({
+        role: m.role,
+        content: m.content.slice(0, MAX_CHARS),
+      }))
+    if (messages.length === 0 || messages[0].role !== 'user') {
+      return NextResponse.json({ error: '메시지가 비어 있어요' }, { status: 400 })
+    }
 
     const response = await client.messages.create({
       model: 'claude-sonnet-5',
@@ -213,23 +159,13 @@ export async function POST(request: NextRequest) {
 - `model: 'claude-sonnet-5'` — 빠르고 가격이 합리적인 최신 Claude 모델
 - `effort: 'low'` — AI가 고민하는 깊이. 채팅은 낮게 두면 빠르고 저렴하다
 - `system` — AI의 성격과 말투. 이 문장을 바꾸면 챗봇 성격이 바뀐다
+- `MAX_MESSAGES` / `MAX_CHARS` — 한 번에 보내는 대화 길이 제한. 다른 사람이 내 키로 비용을 많이 쓰는 걸 막는다
 
 ---
 
 ## [4/4] 채팅 UI 컴포넌트 생성
 
-먼저 컴포넌트 디렉토리를 만든다:
-
-```bash
-node -e "
-const fs=require('fs');
-const dir=fs.existsSync('src')?'src/components':'components';
-fs.mkdirSync(dir,{recursive:true});
-console.log('DIR:'+dir);
-"
-```
-
-그다음 **Write 도구**로 아래 내용을 `src/components/Chat.tsx` (또는 `components/Chat.tsx`)에 저장한다:
+**Write 도구**로 아래 내용을 `src/components/Chat.tsx` (또는 `components/Chat.tsx`)에 저장한다:
 
 ```typescript
 'use client'
@@ -356,6 +292,9 @@ export default function Home() {
 🚀 배포한 앱에서도 쓰려면 Vercel → Settings → Environment Variables에
    ANTHROPIC_API_KEY를 등록하고 Redeploy 하세요.
 
+💰 배포 전에 꼭: platform.claude.com → Settings → Limits 에서 월 사용 한도를 걸어 두세요.
+   배포된 챗봇은 누구나 쓸 수 있고, 비용은 내 API 키로 나가요.
+
 📚 Claude 모델 목록: https://platform.claude.com/docs/en/models/overview
 ```
 
@@ -368,4 +307,5 @@ export default function Home() {
 | 채팅에 "메시지 전송 실패" | 개발 서버 터미널의 오류 메시지를 복사해서 물어보기. 가장 흔한 원인은 API 키 |
 | 터미널에 `authentication_error` (401) | `.env.local`의 `ANTHROPIC_API_KEY` 확인 후 개발 서버 재시작 |
 | `credit balance is too low` | 콘솔(platform.claude.com)의 Billing에서 크레딧 충전 |
+| 예상보다 요금이 많이 나옴 | 콘솔 Settings → Limits에서 월 한도 설정. 필요하면 챗봇 페이지를 로그인한 사람만 보이게 하기(`/auth-setup`) |
 | 배포된 앱에서만 안 됨 | Vercel에 `ANTHROPIC_API_KEY` 등록 후 Redeploy |

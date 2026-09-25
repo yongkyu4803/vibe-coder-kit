@@ -1,62 +1,62 @@
 ---
 name: auth-setup
-description: "Supabase Auth로 Next.js 앱에 로그인/회원가입(구글 OAuth + 이메일 매직링크)을 추가하는 스킬. @supabase/ssr 설치 → 클라이언트/서버 클라이언트 → 프록시(proxy.ts) 세션 갱신 → OAuth 콜백 → 로그인 페이지까지 자동 생성. Use when user wants to add authentication, login, signup, OAuth, or user accounts with Supabase."
-skill_id: VCK-06
-skill_name: auth-setup
-aliases:
-  - auth
-  - 로그인
-  - 인증
-  - login
-  - oauth
-  - supabase-auth
-category: development
-priority: high
-version: 2.2.0
-tags:
-  - auth
-  - supabase
-  - oauth
-  - login
-  - beginner
-created_at: "2026-06-15"
-updated_at: "2026-09-12"
-author: ykpark
+description: "Supabase Auth로 Next.js 앱에 로그인/회원가입(구글 OAuth + 이메일 매직링크)을 추가하는 스킬. supabase-init이 만든 클라이언트 위에 프록시(proxy.ts) 세션 갱신 → OAuth 콜백 → 로그인 페이지를 만든다. Use when user wants to add authentication, login, signup, OAuth, or user accounts with Supabase."
 ---
 
 # 로그인/회원가입 세팅 스킬 (Supabase Auth)
 
 Supabase Auth로 로그인·회원가입을 추가한다. **구글 로그인(OAuth)** 과 **이메일 매직링크**(비밀번호 없이 메일로 로그인)를 모두 만든다.
-Supabase를 데이터베이스로 이미 쓰고 있다면 인증도 같은 프로젝트·같은 키로 통합되고, DB 보안 규칙(RLS)의 `auth.uid()`와 바로 연결된다.
+데이터베이스와 같은 Supabase 프로젝트·같은 키를 쓰고, DB 보안 규칙(RLS)의 `auth.uid()`와 바로 연결된다.
 인증은 Supabase 무료 플랜에 포함되어 있다.
 
 ## 진행 방식
 
 사용자는 코딩이 처음인 초보자다. 전문 용어는 풀어서 설명하고, 메시지는 짧고 분명하게 쓴다.
 단계를 시작할 때 무엇을 하는지 한 문장으로 말하고, 끝나면 결과를 ✅/❌ 한 줄로 알려 준다.
-이 스킬은 아래 6단계의 파일과 설정까지만 한다. 페이지 보호나 회원 전용 화면 같은 추가 기능은 한 문장으로 제안만 한다.
+이 스킬은 아래 4단계의 파일과 설정까지만 한다. 페이지 보호나 회원 전용 화면 같은 추가 기능은 한 문장으로 제안만 한다.
 막히면 원인을 쉬운 말로 설명하고, 사용자가 할 다음 행동 하나를 알려 준다.
 
 ---
 
-## 시작 전 — Supabase 준비
+## 시작 메시지 (예시)
 
-vibe-start에서 계정을 기록해 뒀으면 먼저 확인한다:
+```
+🔐 Supabase 로그인 세팅을 시작합니다.
+
+진행 순서:
+  [1/4] 세션 갱신 헬퍼 생성
+  [2/4] 프록시(proxy.ts) — 로그인 상태 자동 유지
+  [3/4] 로그인 후 돌아올 주소(콜백) 생성
+  [4/4] 로그인 페이지 생성 (구글 + 이메일)
+```
+
+---
+
+## [0/4] 준비 확인
+
+이 스킬은 `/supabase-init`이 만든 연결(패키지, 환경변수, 클라이언트 파일)을 그대로 쓴다. 같은 코드를 두 번 만들지 않기 위해서다.
+
 ```bash
-node -e "const fs=require('fs');let a={};try{a=JSON.parse(fs.readFileSync('vibe-coder-kit.json','utf8')).accounts||{}}catch{};console.log(a.supabase===true?'HAVE':'UNKNOWN')"
+node -e "
+const fs=require('fs');
+let pkg={}; try{ pkg=JSON.parse(fs.readFileSync('package.json','utf8')); }catch{ console.log('NO_PROJECT'); process.exit(0); }
+if(!pkg.dependencies?.next){ console.log('NO_PROJECT'); process.exit(0); }
+const base=fs.existsSync('src/app')?'src/':'';
+const ready=!!pkg.dependencies?.['@supabase/ssr'] && fs.existsSync(base+'utils/supabase/server.ts') && fs.existsSync(base+'utils/supabase/client.ts');
+const env=fs.existsSync('.env.local')?fs.readFileSync('.env.local','utf8'):'';
+const get=k=>((env.match(new RegExp('^'+k+'=(.*)$','m'))||[])[1]||'').trim();
+const url=get('NEXT_PUBLIC_SUPABASE_URL'), key=get('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+const envState=/^https:\/\//.test(url)&&key&&!/여기에_/.test(key)?'OK':(url||key)?'PLACEHOLDER':'MISSING';
+console.log(JSON.stringify({supabase: ready?'READY':'NEED_SUPABASE_INIT', env: envState, base}));
+"
 ```
-- `HAVE` → "✅ Supabase 계정 확인됨. 가입은 건너뛰고 진행할게요."
-- `UNKNOWN` → 아래 가입 안내 표시 (GitHub 계정이 있으면 "Continue with GitHub"가 가장 빠름)
 
-이 스킬은 Supabase 프로젝트가 필요하다:
-
-```
-✅ 이미 /supabase-init 을 실행했다면 → 환경변수(URL·키)가 있으니 그대로 진행돼요.
-❌ 아직 안 했다면 → 아래를 준비하세요:
-   1. https://supabase.com 가입 → New Project 생성
-   2. 프로젝트 화면 위쪽 "Connect" 버튼 (또는 Project Settings → API Keys)에서
-      Project URL과 Publishable key(sb_publishable_...) 복사
-```
+- `NO_PROJECT` → "로그인을 추가하려면 먼저 앱이 있어야 해요. `/nextjs-init`을 먼저 실행해 주세요."
+- `NEED_SUPABASE_INIT` → "로그인은 Supabase 연결 위에서 동작해요. 먼저 `/supabase-init`을 진행할게요."라고 알리고,
+  AskUserQuestion으로 확인한 뒤 Skill 도구로 `supabase-init`을 실행한다. 끝나면 이 스킬을 이어서 진행한다.
+- `env`가 `PLACEHOLDER`/`MISSING` → 사용자에게 Project URL과 Publishable key를 붙여 넣어 달라고 한 뒤 `.env.local`에 넣는다
+  (둘 다 브라우저에 공개되는 값이라 채팅에 붙여 넣어도 괜찮다). 이대로면 로그인이 동작하지 않기 때문이다.
+- 모두 준비됨 → 계속 진행. 이후 경로의 `src/`는 `base` 값을 따른다.
 
 ### 구글 로그인을 쓰려면 (선택 — 나중에 해도 됨)
 
@@ -72,168 +72,10 @@ node -e "const fs=require('fs');let a={};try{a=JSON.parse(fs.readFileSync('vibe-
 
 ---
 
-## 시작 메시지 (예시)
+## [1/4] 세션 갱신 헬퍼 — `utils/supabase/proxy.ts`
 
-```
-🔐 Supabase 로그인 세팅을 시작합니다.
-
-진행 순서:
-  [1/6] @supabase/ssr 패키지 설치
-  [2/6] 환경변수 확인 (Supabase URL · 키)
-  [3/6] Supabase 클라이언트 생성 (브라우저 + 서버 + 세션 갱신)
-  [4/6] 프록시(proxy.ts) — 로그인 세션 자동 갱신
-  [5/6] OAuth 콜백 라우트 생성
-  [6/6] 로그인 페이지 생성 (구글 + 이메일)
-```
-
----
-
-## Phase 0 — 프로젝트 확인 & 준비
-
-### 0-A. Next.js 프로젝트가 있는지 확인
-
-```bash
-node -e "
-const fs=require('fs');
-if(!fs.existsSync('package.json')){ console.log('NO_PROJECT'); process.exit(0); }
-const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
-console.log(pkg.dependencies?.next?'OK_NEXTJS':'NO_NEXTJS');
-"
-```
-
-- `NO_PROJECT` 또는 `NO_NEXTJS` → 아래처럼 안내하고 "지금 /nextjs-init을 실행할까요?"를 묻는다 (AskUserQuestion).
-  ```
-  아직 Next.js 프로젝트가 없네요! 😊
-  로그인 기능을 추가하려면 먼저 앱이 있어야 해요.
-
-  👉 /nextjs-init 을 먼저 실행한 다음, 이 스킬을 다시 실행해 주세요.
-  ```
-- `OK_NEXTJS` → 계속 진행
-
-### 0-B. 패키지 매니저 자동 감지
-
-```bash
-node -e "
-const fs=require('fs');
-let pm='npm';
-if(fs.existsSync('pnpm-lock.yaml'))pm='pnpm';
-else if(fs.existsSync('bun.lockb')||fs.existsSync('bun.lock'))pm='bun';
-console.log('PM:'+pm);
-"
-```
-
----
-
-## [1/6] 패키지 설치
-
-`@supabase/ssr`(인증 + 쿠키/세션 처리)과 `@supabase/supabase-js`를 함께 설치한다
-(supabase-init을 먼저 했다면 supabase-js는 이미 있을 수 있지만 함께 적어도 안전하다).
-
-**npm:**
-```bash
-npm install @supabase/ssr @supabase/supabase-js
-```
-**pnpm:**
-```bash
-pnpm add @supabase/ssr @supabase/supabase-js
-```
-**bun:**
-```bash
-bun add @supabase/ssr @supabase/supabase-js
-```
-
----
-
-## [2/6] 환경변수 확인
-
-```bash
-node -e "
-const fs=require('fs');
-const env=fs.existsSync('.env.local')?fs.readFileSync('.env.local','utf8'):'';
-const get=k=>((env.match(new RegExp('^'+k+'=(.*)$','m'))||[])[1]||'').trim();
-const url=get('NEXT_PUBLIC_SUPABASE_URL'), key=get('NEXT_PUBLIC_SUPABASE_ANON_KEY');
-console.log(/^https:\/\//.test(url)&&key&&!/여기에_/.test(key)?'OK':(url||key)?'PLACEHOLDER':'MISSING');
-"
-```
-
-- `OK` (supabase-init에서 이미 설정됨) → 다음 단계로
-- `PLACEHOLDER` → 값이 아직 `여기에_..._입력` 같은 자리 표시자다. 이대로면 로그인이 동작하지 않으므로, 사용자에게
-  Project URL과 Publishable key를 붙여 넣어 달라고 한 뒤 `.env.local`의 두 줄을 Edit 도구로 바꾼다
-  (둘 다 브라우저에 공개되는 값이라 채팅에 붙여 넣어도 괜찮다).
-- `MISSING` → 사용자에게 두 값을 붙여 넣어 달라고 한 뒤 추가한다:
-
-```bash
-node -e "
-const fs=require('fs');
-const url='[입력받은_URL]';
-const key='[입력받은_KEY]';
-const existing=fs.existsSync('.env.local')?fs.readFileSync('.env.local','utf8'):'';
-if(!existing.includes('NEXT_PUBLIC_SUPABASE_URL')){
-  fs.appendFileSync('.env.local','\n# Supabase\nNEXT_PUBLIC_SUPABASE_URL='+url+'\nNEXT_PUBLIC_SUPABASE_ANON_KEY='+key+'\n');
-  console.log('ADDED');
-} else { console.log('ALREADY_EXISTS'); }
-"
-```
-
----
-
-## [3/6] Supabase 클라이언트 생성 (브라우저 + 서버 + 세션 갱신)
-
-먼저 디렉토리를 만든다 (src가 있으면 src/utils, 없으면 utils):
-
-```bash
-node -e "const fs=require('fs'); const base=fs.existsSync('src')?'src/utils/supabase':'utils/supabase'; fs.mkdirSync(base,{recursive:true}); console.log('DIR:'+base)"
-```
-
-아래 3개 파일을 **Write 도구**로 만든다 (경로의 `src/` 유무는 위 결과를 따른다).
+**Write 도구**로 만든다 (`src/`가 있으면 `src/utils/supabase/proxy.ts`).
 쿠키 처리 코드는 Supabase 공식 예제와 같아야 세션이 제대로 유지되므로 내용을 그대로 쓴다.
-
-### 3-A. 브라우저 클라이언트 — `utils/supabase/client.ts`
-
-```typescript
-import { createBrowserClient } from '@supabase/ssr'
-
-export function createClient() {
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-}
-```
-
-### 3-B. 서버 클라이언트 — `utils/supabase/server.ts`
-
-```typescript
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
-
-export async function createClient() {
-  const cookieStore = await cookies()
-
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll()
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            )
-          } catch {
-            // Server Component에서 호출된 경우 — 프록시가 세션을 갱신하므로 무시해도 된다
-          }
-        },
-      },
-    }
-  )
-}
-```
-
-### 3-C. 세션 갱신 헬퍼 — `utils/supabase/proxy.ts`
 
 ```typescript
 import { createServerClient } from '@supabase/ssr'
@@ -241,6 +83,12 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
+
+  // Supabase 주소가 아직 없으면(자리 표시자, 또는 Vercel에 환경변수 미등록) 세션 갱신을 건너뛴다.
+  // 이 확인이 없으면 프록시가 모든 요청에서 오류를 내서 사이트 전체가 열리지 않는다.
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.startsWith('http')) {
+    return supabaseResponse
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -276,7 +124,7 @@ export async function updateSession(request: NextRequest) {
 
 ---
 
-## [4/6] 프록시(proxy.ts) 생성 — 로그인 세션 자동 갱신
+## [2/4] 프록시(proxy.ts) 생성 — 로그인 세션 자동 갱신
 
 Next.js 16부터 예전 `middleware.ts`는 `proxy.ts`로 이름이 바뀌었다. Next.js는 `app` 폴더와 같은 위치에 있는
 `proxy.ts`만 인식하고, 위치가 틀리면 오류 없이 무시되어 로그인이 자꾸 풀린다. 그래서 위치를 먼저 정한다:
@@ -308,17 +156,10 @@ export const config = {
 
 ---
 
-## [5/6] OAuth 콜백 라우트 생성
+## [3/4] OAuth 콜백 라우트 생성
 
 로그인 후 Supabase가 돌려보내는 코드를 세션으로 바꾸는 라우트다.
-`app/auth/callback/route.ts`를 **Write 도구**로 만든다 (src가 있으면 `src/app/...`).
-
-먼저 디렉토리:
-```bash
-node -e "const fs=require('fs'); const base=fs.existsSync('src/app')?'src/app':'app'; fs.mkdirSync(base+'/auth/callback',{recursive:true}); console.log('DIR:'+base+'/auth/callback')"
-```
-
-파일 내용:
+`app/auth/callback/route.ts`를 **Write 도구**로 만든다 (src가 있으면 `src/app/...`):
 ```typescript
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
@@ -343,16 +184,9 @@ export async function GET(request: Request) {
 
 ---
 
-## [6/6] 로그인 페이지 생성
+## [4/4] 로그인 페이지 생성
 
-`app/login/page.tsx`를 **Write 도구**로 만든다 (구글 OAuth + 이메일 매직링크).
-
-먼저 디렉토리:
-```bash
-node -e "const fs=require('fs'); const base=fs.existsSync('src/app')?'src/app':'app'; fs.mkdirSync(base+'/login',{recursive:true}); console.log('DIR:'+base+'/login')"
-```
-
-파일 내용:
+`app/login/page.tsx`를 **Write 도구**로 만든다 (src가 있으면 `src/app/...`, 구글 OAuth + 이메일 매직링크):
 ```typescript
 'use client'
 
@@ -428,12 +262,10 @@ export default function LoginPage() {
 ```
 🔐 Supabase 로그인 세팅 완료!
 
-✅ [1/6] @supabase/ssr 설치
-✅ [2/6] 환경변수 확인
-✅ [3/6] 클라이언트 3종 (브라우저·서버·세션 갱신)
-✅ [4/6] 프록시 proxy.ts (세션 자동 갱신)
-✅ [5/6] OAuth 콜백 라우트 (/auth/callback)
-✅ [6/6] 로그인 페이지 (/login)
+✅ [1/4] 세션 갱신 헬퍼
+✅ [2/4] 프록시 proxy.ts (로그인 상태 자동 유지)
+✅ [3/4] 콜백 라우트 (/auth/callback)
+✅ [4/4] 로그인 페이지 (/login)
 
 ⚠️  개발 서버가 켜져 있었다면 재시작하세요
    (Ctrl+C로 끄고 다시 npm run dev — 새 환경변수/프록시는 재시작해야 적용돼요)
@@ -479,6 +311,7 @@ await createClient().auth.signOut()
 | 상황 | 해결 |
 |------|------|
 | 로그인 후 `/login?error=auth`로 튕김 | Supabase 대시보드 → Authentication → URL Configuration에 `http://localhost:3000/**` 등록했는지 확인 |
+| 메일의 링크를 눌렀는데 `/login?error=auth`로 돌아옴 | 로그인 링크는 **요청한 브라우저와 같은 브라우저**에서 열어야 한다. 메일 앱 안의 내장 브라우저나 다른 기기에서 열면 실패하므로, 링크를 복사해 원래 브라우저에 붙여 넣기 |
 | 이메일이 안 옴 | 스팸함 확인. Supabase 무료 플랜은 메일 발송에 시간당 제한이 있음 |
 | 구글 버튼을 눌러도 안 됨 | 대시보드에서 Google provider를 켰는지, Client ID/Secret을 넣었는지 확인 |
 | 로그인이 자꾸 풀림 / `getUser()`가 항상 null | 개발 서버 재시작 + `proxy.ts`가 `app` 폴더와 같은 위치(`src/proxy.ts` 또는 루트)에 있는지 확인 |
